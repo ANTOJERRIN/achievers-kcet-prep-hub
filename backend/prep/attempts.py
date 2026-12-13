@@ -105,7 +105,8 @@ def summary(attempt):
     return {
         "id": str(attempt.pk), "quizTitle": attempt.quiz_title,
         "topicTitle": attempt.topic.title,
-        "questionsCount": attempt.question_count, "answeredCount": attempt.answered_count,
+        "questionsCount": attempt.question_count,
+        "answeredCount": attempt.answered_count if attempt.submitted_at else len(attempt.answers),
         "score": attempt.score, "elapsedSeconds": attempt.elapsed_seconds,
         "submittedAt": attempt.submitted_at,
     }

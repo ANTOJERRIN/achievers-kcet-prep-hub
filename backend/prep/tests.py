@@ -101,6 +101,19 @@ class PrepApiTests(TestCase):
         self.assertEqual(data["stats"]["accuracy"], 33)
         self.assertEqual(data["recommendations"][0]["topic"], "Thermodynamics")
 
+    def test_active_answer_count_tracks_saved_answers(self):
+        token = self.register(self.client)
+        attempt = self.start(token)
+        path = f"/api/attempts/{attempt['id']}/"
+        self.assertEqual(attempt["answeredCount"], 0)
+        saved = self.answer(attempt, token, 0, attempt["revision"]).json()
+        self.assertEqual(saved["answeredCount"], 1)
+        self.assertEqual(self.client.get(path).json()["answeredCount"], 1)
+        changed = self.answer(attempt, token, 1, saved["revision"]).json()
+        self.assertEqual(changed["answeredCount"], 1)
+        cleared = self.answer(attempt, token, None, changed["revision"]).json()
+        self.assertEqual(cleared["answeredCount"], 0)
+
     def test_deadline_grades_only_saved_answers(self):
         token = self.register(self.client)
         attempt = self.start(token)
