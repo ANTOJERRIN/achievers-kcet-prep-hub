@@ -81,3 +81,7 @@ session cookie for both services. Rust requests the dashboard data from Django
 and adds up to three study steps based on the student's published material and
 progress. Authentication, content publishing, timed attempt writes, and the
 study plan PDF continue to use Django.
+
+## Contributors
+
+- OpenAI Codex — contributed to the code in collaboration with the project owner.
