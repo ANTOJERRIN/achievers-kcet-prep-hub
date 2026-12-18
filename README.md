@@ -22,7 +22,13 @@ npm ci
 npm run dev
 ```
 
-Open [the student app](http://localhost:8080). Vite proxies `/api/` to Django. The app uses SQLite locally unless PostgreSQL is configured. The seed command adds six original notes and six short practice sets with 18 questions across the three subjects.
+In a separate terminal, start the Rust dashboard API from the repository root:
+
+```sh
+cargo run --locked --manifest-path backend/rust/Cargo.toml
+```
+
+Open [the student app](http://localhost:8080). Vite routes `/api/dashboard/` to Rust and other `/api/` requests to Django. The app uses SQLite locally unless PostgreSQL is configured. The seed command adds six original notes and six short practice sets with 18 questions across the three subjects.
 
 For staff access, run `.venv/Scripts/python.exe backend/manage.py createsuperuser` and sign in to [Django admin](http://127.0.0.1:8000/admin/). Create a subject and topic before adding a note or practice set. Each question has four choices, one correct choice, and an explanation. Use the Published checkbox to release content to students.
 
@@ -63,3 +69,15 @@ npm exec -- tsc -p tsconfig.app.json --noEmit
 Set `KCET_DEBUG=0`, provide a unique `KCET_SECRET_KEY`, and configure `KCET_ALLOWED_HOSTS` and PostgreSQL through `KCET_DB_NAME`, `KCET_DB_USER`, `KCET_DB_PASSWORD`, `KCET_DB_HOST`, `KCET_DB_PORT`, and `KCET_DB_SSLMODE` as appropriate. Run migrations and `collectstatic` for admin assets. Serve the Vite `dist/` build on the same HTTPS origin as Django, forwarding `/api/` and `/admin/` to a WSGI server for `config.wsgi:application` with `backend/` as its working directory. Serve Django's collected admin assets at `/static/`.
 
 Set `KCET_TRUST_HTTPS_PROXY=1` only when a trusted proxy overwrites the forwarded protocol header. Apply rate limits to registration and login before a public rollout.
+
+
+### Dashboard service in production
+
+Route the exact `/api/dashboard/` path to the Rust service before the general
+`/api/` rule for Django. Set `KCET_DJANGO_URL` on the Rust process to the private
+Django origin, and `KCET_RUST_ADDRESS` to the Rust listener address. Avoid using
+the public proxy URL as the Django upstream. The browser uses the same Django
+session cookie for both services. Rust requests the dashboard data from Django
+and adds up to three study steps based on the student's published material and
+progress. Authentication, content publishing, timed attempt writes, and the
+study plan PDF continue to use Django.

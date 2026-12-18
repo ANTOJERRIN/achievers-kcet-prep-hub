@@ -65,7 +65,18 @@ export interface Attempt extends AttemptSummary {
   }[];
 }
 
+export interface RevisionItem {
+  subjectId: string;
+  subject: string;
+  topic: string;
+  accuracy: number | null;
+  reason: "revisit" | "start" | "keep_practicing";
+  activity: { kind: "note"; id: number; title: string }
+    | { kind: "quiz"; id: number; title: string; durationSeconds: number };
+}
+
 export interface DashboardData {
+  revisionPlan?: RevisionItem[];
   subjects: { id: string; name: string; topics: Topic[] }[];
   stats: { completedAttempts: number; notesRead: number; accuracy: number | null; weakTopics: number };
   recommendations: { subject: string; topic: string; accuracy: number }[];

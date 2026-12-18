@@ -161,6 +161,35 @@ export function Dashboard({ user, onLogout }: { user: Student; onLogout: () => P
               </div>
             </section>
 
+            {!!data.revisionPlan?.length && (
+              <section aria-labelledby="revision-plan">
+                <h2 id="revision-plan" className="text-2xl font-bold text-brand-black mb-4">Your next study steps</h2>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {data.revisionPlan.map(({ subjectId, subject, topic, activity, accuracy, reason }) => (
+                    <Card key={`${subjectId}/${topic}/${activity.kind}/${activity.id}`}>
+                      <CardHeader>
+                        <CardDescription>{subject} · {reason === "revisit" ? `Revisit · ${accuracy}% accuracy` : reason === "start" ? "Start here" : "Keep practising"}</CardDescription>
+                        <CardTitle className="text-lg">{topic}</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <Button size="sm" variant="outline" className="h-auto min-h-9 whitespace-normal text-left" disabled={busy}
+                          onClick={() => void perform(async () => {
+                            if (activity.kind === "note") {
+                              setPanel({ kind: "note", note: await getNote(activity.id) });
+                            } else {
+                              setPanel({ kind: "attempt", attempt: await startQuiz(activity.id) });
+                              refreshDashboard();
+                            }
+                          })}>
+                          {activity.kind === "note" ? "Read" : "Practise"} {activity.title}
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </section>
+            )}
+
             {data.recommendations.length > 0 && (
               <Card className="border-blue-200 bg-blue-50">
                 <CardHeader><CardTitle className="text-xl">What to revisit</CardTitle></CardHeader>
