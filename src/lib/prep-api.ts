@@ -52,6 +52,8 @@ export interface AttemptSummary {
 
 export interface Attempt extends AttemptSummary {
   status: "active" | "graded";
+  retryOf: string | null;
+  previousCorrect: number | null;
   deadline: string;
   serverTime: string;
   revision: number;
@@ -129,3 +131,5 @@ export const getAttempt = (id: string) => request<Attempt>(`attempts/${id}/`);
 export const submitAttempt = (id: string) => request<Attempt>(`attempts/${id}/submit/`, "POST");
 export const saveAnswer = (id: string, question: number, selected: number | null, revision: number) =>
   request<Attempt>(`attempts/${id}/answers/${question}/`, "PUT", { selected, revision });
+
+export const retryMissed = (id: string) => request<Attempt>(`attempts/${id}/retry-missed/`, "POST");

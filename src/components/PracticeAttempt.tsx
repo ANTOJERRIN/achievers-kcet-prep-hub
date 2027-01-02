@@ -6,7 +6,7 @@ function readClock(attempt: Attempt) {
   return { attempt, localDeadline: Date.now() + Date.parse(attempt.deadline) - Date.parse(attempt.serverTime) };
 }
 
-export function PracticeAttempt({ initial, onGraded }: { initial: Attempt; onGraded: () => void }) {
+export function PracticeAttempt({ initial, onGraded, onRetry }: { initial: Attempt; onGraded: () => void; onRetry: (id: string) => void }) {
   const [{ attempt, localDeadline }, setAttempt] = useState(() => readClock(initial));
   const [now, setNow] = useState(() => Date.now());
   const [saving, setSaving] = useState(false);
@@ -59,9 +59,15 @@ export function PracticeAttempt({ initial, onGraded }: { initial: Attempt; onGra
   return (
     <div className="space-y-4">
       {graded ? (
-        <p role="status" className="rounded bg-muted p-3 font-medium">
-          Score {attempt.score}/{attempt.questionsCount} · {attempt.answeredCount} answered · {attempt.elapsedSeconds}s
-        </p>
+        <div className="space-y-2 rounded bg-muted p-3">
+          <p role="status" className="font-medium">
+            Score {attempt.score}/{attempt.questionsCount} · {attempt.answeredCount} answered · {attempt.elapsedSeconds}s
+          </p>
+          {attempt.previousCorrect != null && <p>{attempt.topicTitle} · {attempt.previousCorrect} correct before, {attempt.score} on retry</p>}
+          {(attempt.score ?? 0) < attempt.questionsCount && <Button size="sm" onClick={() => onRetry(attempt.id)}>
+            Retry missed questions
+          </Button>}
+        </div>
       ) : (
         <div className="sticky top-0 z-10 flex justify-between rounded bg-background p-2 border">
           <span>{Object.keys(attempt.answers).length}/{attempt.questionsCount} saved</span>

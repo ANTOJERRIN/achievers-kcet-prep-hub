@@ -51,29 +51,49 @@ def expire_open_attempts(student):
             expire(attempt, now)
 
 
-def begin(student, quiz):
+def missed_questions(attempt):
+    return [question for question in attempt.questions
+            if attempt.answers.get(str(question["id"])) != question["correctIndex"]]
+
+
+def begin(student, quiz, retry_of=None):
     now = timezone.now()
-    active = Attempt.objects.filter(student=student, quiz=quiz, submitted_at__isnull=True).first()
-    if active and not expire(active, now).submitted_at:
+
+    def existing():
+        active = Attempt.objects.filter(student=student, quiz=quiz, submitted_at__isnull=True).first()
+        if active and not expire(active, now).submitted_at:
+            if active.retry_of_id != (retry_of.pk if retry_of else None):
+                raise AttemptConflict("Finish the open attempt for this practice set first.")
+            return active
+        return None
+
+    active = existing()
+    if active:
         return active, False
-    questions = [{
-        "id": question.pk,
-        "prompt": question.prompt,
-        "options": question.options,
-        "correctIndex": question.correct_index,
-        "explanation": question.explanation,
-    } for question in quiz.questions.all()]
-    if not questions:
-        raise AttemptConflict("This practice set has no questions yet.")
+    if retry_of:
+        questions = missed_questions(retry_of)
+        if not questions:
+            raise AttemptConflict("This attempt has no missed questions.")
+    else:
+        questions = [{
+            "id": question.pk,
+            "prompt": question.prompt,
+            "options": question.options,
+            "correctIndex": question.correct_index,
+            "explanation": question.explanation,
+        } for question in quiz.questions.all()]
+        if not questions:
+            raise AttemptConflict("This practice set has no questions yet.")
     try:
         with transaction.atomic():
             attempt = Attempt.objects.create(
-                student=student, quiz=quiz, topic=quiz.topic, quiz_title=quiz.title,
+                student=student, quiz=quiz, topic=retry_of.topic if retry_of else quiz.topic,
+                quiz_title=retry_of.quiz_title if retry_of else quiz.title, retry_of=retry_of,
                 questions=questions, question_count=len(questions),
                 started_at=now, deadline=now + timedelta(seconds=quiz.duration_seconds),
             )
     except IntegrityError:
-        attempt = Attempt.objects.filter(student=student, quiz=quiz, submitted_at__isnull=True).first()
+        attempt = existing()
         if attempt is None:
             raise
         return attempt, False
@@ -114,9 +134,16 @@ def summary(attempt):
 
 def serialize(attempt, now):
     graded = attempt.submitted_at is not None
+    prior_correct = None
+    if graded and attempt.retry_of:
+        source = attempt.retry_of
+        prior_correct = sum(source.answers.get(str(question["id"])) == question["correctIndex"]
+                            for question in attempt.questions)
     return {
         **summary(attempt),
         "status": "graded" if graded else "active",
+        "retryOf": str(attempt.retry_of_id) if attempt.retry_of_id else None,
+        "previousCorrect": prior_correct,
         "deadline": attempt.deadline, "serverTime": now,
         "revision": attempt.revision, "answers": attempt.answers,
         "questions": attempt.questions if graded else [
