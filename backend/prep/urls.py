@@ -13,6 +13,7 @@ urlpatterns = [
     path("quizzes/<int:quiz_id>/attempts/", api.start_quiz),
     path("attempts/<uuid:attempt_id>/", api.attempt_detail),
     path("attempts/<uuid:attempt_id>/answers/<int:question_id>/", api.answer),
+    path("attempts/<uuid:attempt_id>/retry-missed/", api.retry_missed),
     path("attempts/<uuid:attempt_id>/submit/", api.submit),
     path("study-plan.pdf", api.study_plan),
 ]

@@ -112,6 +112,7 @@ class Attempt(models.Model):
     student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     quiz = models.ForeignKey(Quiz, on_delete=models.PROTECT)
     topic = models.ForeignKey(Topic, on_delete=models.PROTECT)
+    retry_of = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True)
     quiz_title = models.CharField(max_length=140)
     questions = models.JSONField()
     started_at = models.DateTimeField()

@@ -160,6 +160,17 @@ def owned_attempt(request, attempt_id):
     )
 
 
+@api("POST")
+def retry_missed(request, attempt_id):
+    source = owned_attempt(request, attempt_id)
+    if not source.submitted_at:
+        raise AttemptConflict("Finish this attempt before retrying missed questions.")
+    if not source.quiz.published:
+        raise Http404
+    attempt, created = begin(request.user, source.quiz, retry_of=source)
+    return JsonResponse(serialize(attempt, timezone.now()), status=201 if created else 200)
+
+
 @api("GET")
 def attempt_detail(request, attempt_id):
     now = timezone.now()

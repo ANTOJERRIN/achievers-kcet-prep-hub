@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  completeNote, getAttempt, getDashboard, getNote, startQuiz,
+  completeNote, getAttempt, getDashboard, getNote, startQuiz, retryMissed,
   type Attempt, type Note, type Student, type Topic,
 } from "@/lib/prep-api";
 import { Logo } from "./Logo";
@@ -284,7 +284,13 @@ export function Dashboard({ user, onLogout }: { user: Student; onLogout: () => P
                 </section>
               </>
             )}
-            {panel.kind === "attempt" && <PracticeAttempt key={panel.attempt.id} initial={panel.attempt} onGraded={refreshDashboard} />}
+            {panel.kind === "attempt" && <PracticeAttempt key={panel.attempt.id} initial={panel.attempt} onGraded={refreshDashboard}
+              onRetry={id => {
+                if (!busy) void perform(async () => {
+                  setPanel({ kind: "attempt", attempt: await retryMissed(id) });
+                  refreshDashboard();
+                });
+              }} />}
           </DialogContent>
         )}
       </Dialog>

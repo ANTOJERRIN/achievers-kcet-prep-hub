@@ -101,6 +101,29 @@ class PrepApiTests(TestCase):
         self.assertEqual(data["stats"]["accuracy"], 33)
         self.assertEqual(data["recommendations"][0]["topic"], "Thermodynamics")
 
+    def test_retry_includes_only_missed_questions_and_keeps_original_private(self):
+        token = self.register(self.client)
+        original = self.start(token)
+        path = f"/api/attempts/{original['id']}/"
+        self.assertEqual(self.post(path + "retry-missed/", token).status_code, 409)
+        self.assertEqual(self.answer(original, token, self.question.correct_index, 0).status_code, 200)
+        self.post(path + "submit/", token)
+        other = Client(enforce_csrf_checks=True)
+        other_token = self.register(other, "unrelated@example.com")
+        self.assertEqual(self.post(path + "retry-missed/", other_token, client=other).status_code, 404)
+        response = self.post(path + "retry-missed/", token)
+        self.assertEqual(response.status_code, 201)
+        retry = response.json()
+        self.assertEqual(retry["retryOf"], original["id"])
+        self.assertEqual(retry["questionsCount"], original["questionsCount"] - 1)
+        self.assertNotIn(self.question.pk, {question["id"] for question in retry["questions"]})
+        self.assertNotIn("correctIndex", retry["questions"][0])
+        repeated = self.post(path + "retry-missed/", token)
+        self.assertEqual(repeated.status_code, 200)
+        self.assertEqual(repeated.json()["id"], retry["id"])
+        submitted = self.post(f"/api/attempts/{retry['id']}/submit/", token).json()
+        self.assertEqual(submitted["previousCorrect"], 0)
+
     def test_active_answer_count_tracks_saved_answers(self):
         token = self.register(self.client)
         attempt = self.start(token)
